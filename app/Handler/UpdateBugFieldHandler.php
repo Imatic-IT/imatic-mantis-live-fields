@@ -30,7 +30,14 @@ class UpdateBugFieldHandler
 
             $parsed = $this->parser->parse($req);
 
+            $bugBefore = bug_get($req->bugId, true);
+
             $result = $this->writer->write($req, $parsed);
+
+            # bug_update.php signals this after every update, inline editing has to
+            # do the same or plugins hooked on it (automonitoring, integrations)
+            # silently never run for changes made from the issue view.
+            event_signal('EVENT_UPDATE_BUG', array($bugBefore, bug_get($req->bugId, true)));
 
             (new BugNotificationService())->notify(
                 $result['before'],
