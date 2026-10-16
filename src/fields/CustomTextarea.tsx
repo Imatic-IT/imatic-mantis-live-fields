@@ -4,6 +4,7 @@ import { Editor, Viewer } from "@toast-ui/react-editor";
 import "@toast-ui/editor/dist/toastui-editor.css";
 import { InlineHint } from "../components/InlineHint";
 import { sendAjaxUpdate } from "../utils/ajaxUpdateField";
+import { isSaveShortcut, saveShortcutLabel } from "../utils/shortcuts";
 import { t } from "../utils/lang";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { MentionsToolbar } from "../components/MentionsToolbar";
@@ -51,32 +52,52 @@ export const CustomTextarea: React.FC<CustomTextareaProps> = ({ field, tdElement
     const [mentionUsers, setMentionUsers] = useState<{ key: string; value: string }[]>([]);
 
     const editorRef = useRef<Editor>(null);
+    const [saving, setSaving] = useState(false);
+    const savingRef = useRef(false);
 
     const handleSave = async () => {
-        const newValue = editorRef.current?.getInstance().getMarkdown() ?? "";
+        if (savingRef.current) return;
+        savingRef.current = true;
+        setSaving(true);
 
-        const response = await sendAjaxUpdate((formData) => {
-            formData.append("value", newValue);
-            formData.append("field", field.field);
-            formData.append("type", field.type);
-            if (field.field_id) {
-                formData.append("custom_field_id", field.field_id.toString());
+        try {
+            const newValue = editorRef.current?.getInstance().getMarkdown() ?? "";
+
+            const response = await sendAjaxUpdate((formData) => {
+                formData.append("value", newValue);
+                formData.append("field", field.field);
+                formData.append("type", field.type);
+                if (field.field_id) {
+                    formData.append("custom_field_id", field.field_id.toString());
+                }
+            });
+
+            if (response.success) {
+                setStoredValue(newValue);
+                setDisplayValue(autoLinkMarkdown(newValue));
+                setEditingValue(newValue);
+                setVisible(false);
+            } else {
+                alert(t("save_failed", { message: response.message ?? "" }));
             }
-        });
-
-        if (response.success) {
-            setStoredValue(newValue);
-            setDisplayValue(autoLinkMarkdown(newValue));
-            setEditingValue(newValue);
-            setVisible(false);
-        } else {
-            alert(t("save_failed", { message: response.message ?? "" }));
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
         }
     };
 
     const handleCancel = () => {
         setEditingValue(storedValue);
         setVisible(false);
+    };
+
+    // Capture phase on the editor's wrapper, so the shortcut is taken before
+    // the editor's ProseMirror keymap can turn the Enter into a new line.
+    const handleKeyDownCapture = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (!isSaveShortcut(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        handleSave();
     };
 
     useEffect(() => {
@@ -130,14 +151,16 @@ export const CustomTextarea: React.FC<CustomTextareaProps> = ({ field, tdElement
                 </InlineHint>
             ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <Editor
-                        ref={editorRef}
-                        initialValue={editingValue}
-                        initialEditType="markdown"
-                        previewStyle="tab"
-                        height="350px"
-                        usageStatistics={false}
-                    />
+                    <div onKeyDownCapture={handleKeyDownCapture}>
+                        <Editor
+                            ref={editorRef}
+                            initialValue={editingValue}
+                            initialEditType="markdown"
+                            previewStyle="tab"
+                            height="350px"
+                            usageStatistics={false}
+                        />
+                    </div>
 
                     <MentionsToolbar
                         users={mentionUsers}
@@ -150,7 +173,12 @@ export const CustomTextarea: React.FC<CustomTextareaProps> = ({ field, tdElement
                         }}
                     />
 
-                    <Actions onSave={handleSave} onCancel={handleCancel} />
+                    <Actions
+                        onSave={handleSave}
+                        onCancel={handleCancel}
+                        saveShortcut={saveShortcutLabel()}
+                        disabled={saving}
+                    />
                 </div>
             )}
         </>

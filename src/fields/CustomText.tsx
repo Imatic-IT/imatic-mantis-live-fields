@@ -1,7 +1,9 @@
 import React, {useState, useRef, useEffect} from "react";
 import {Field} from "../types/types";
 import {InlineHint} from "../components/InlineHint";
+import {Actions} from "../components/Actions";
 import {sendAjaxUpdate} from "../utils/ajaxUpdateField";
+import {isSaveShortcut, saveShortcutLabel} from "../utils/shortcuts";
 import {t} from "../utils/lang";
 
 interface CustomTextProps {
@@ -32,33 +34,44 @@ export const CustomText: React.FC<CustomTextProps> = ({field, tdElement}) => {
     );
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const [saving, setSaving] = useState(false);
+    const savingRef = useRef(false);
 
     useEffect(() => {
         if (visible) inputRef.current?.focus();
     }, [visible]);
 
     const handleSave = async () => {
-        const valueToSave = editingValue;
-        const response = await sendAjaxUpdate((formData) => {
-            formData.append("field", field.field);
-            formData.append("type", field.type);
-            formData.append("value", valueToSave);
-        });
+        if (savingRef.current) return;
+        savingRef.current = true;
+        setSaving(true);
 
-        if (response.success) {
-            let finalValue = valueToSave;
+        try {
+            const valueToSave = editingValue;
+            const response = await sendAjaxUpdate((formData) => {
+                formData.append("field", field.field);
+                formData.append("type", field.type);
+                formData.append("value", valueToSave);
+            });
 
-            if (field.field === "summary") {
-                const prefix = getIssuePrefix(currentValue);
-                finalValue = addIssuePrefix(valueToSave, prefix);
+            if (response.success) {
+                let finalValue = valueToSave;
+
+                if (field.field === "summary") {
+                    const prefix = getIssuePrefix(currentValue);
+                    finalValue = addIssuePrefix(valueToSave, prefix);
+                }
+
+                setCurrentValue(finalValue);
+            } else {
+                alert(t("save_failed", {message: response.message ?? ""}));
             }
 
-            setCurrentValue(finalValue);
-        } else {
-            alert(t("save_failed", {message: response.message ?? ""}));
+            setVisible(false);
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
         }
-
-        setVisible(false);
     };
 
     const handleCancel = () => {
@@ -70,6 +83,12 @@ export const CustomText: React.FC<CustomTextProps> = ({field, tdElement}) => {
 
         setEditingValue(stripIssuePrefix(cancelValue));
         setVisible(false);
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (!isSaveShortcut(e)) return;
+        e.preventDefault();
+        handleSave();
     };
 
     const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -103,24 +122,15 @@ export const CustomText: React.FC<CustomTextProps> = ({field, tdElement}) => {
                         ref={inputRef}
                         value={editingValue}
                         onChange={(e) => setEditingValue(e.target.value)}
+                        onKeyDown={handleKeyDown}
                         style={{width: "100%"}}
                     />
-                    <div style={{display: "flex", gap: "4px"}}>
-                        <button
-                            className="btn btn-xs btn-success rounded"
-                            title={t("save")}
-                            onClick={handleSave}
-                        >
-                            <i className="fa fa-check"/>
-                        </button>
-                        <button
-                            className="btn btn-xs btn-secondary rounded"
-                            title={t("cancel")}
-                            onClick={handleCancel}
-                        >
-                            <i className="fa fa-times"/>
-                        </button>
-                    </div>
+                    <Actions
+                        onSave={handleSave}
+                        onCancel={handleCancel}
+                        saveShortcut={saveShortcutLabel()}
+                        disabled={saving}
+                    />
                 </div>
             )}
         </>
