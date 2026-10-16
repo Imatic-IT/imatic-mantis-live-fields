@@ -1,4 +1,5 @@
 import React, { ReactNode, useState } from "react";
+import { t } from "../utils/lang";
 
 interface InlineHintProps {
     children: ReactNode;
@@ -37,7 +38,7 @@ export const InlineHint: React.FC<InlineHintProps> = ({ children }) => {
                         zIndex: 1000,
                     }}
                 >
-                    Ctrl / Cmd + click to edit
+                    {t("edit_hint")}
                 </div>
             )}
         </div>

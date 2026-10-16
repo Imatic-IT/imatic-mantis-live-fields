@@ -1,0 +1,10 @@
+<?php
+
+# Inline editor na stránce issue (src/components, src/fields).
+# Do frontendu se předává jako klíč `strings` inline configu, viz
+# ImaticLiveFieldsPlugin::eventLayoutPageFooter().
+$s_plugin_ImaticLiveFields_save = 'Uložit';
+$s_plugin_ImaticLiveFields_cancel = 'Zrušit';
+$s_plugin_ImaticLiveFields_clear = 'Vymazat';
+$s_plugin_ImaticLiveFields_save_failed = 'Uložení se nezdařilo: {message}';
+$s_plugin_ImaticLiveFields_edit_hint = 'Ctrl / Cmd + klik pro úpravu';

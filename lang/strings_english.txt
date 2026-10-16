@@ -1,0 +1,10 @@
+<?php
+
+# Inline editor on the issue view page (src/components, src/fields).
+# Passed to the frontend as the `strings` key of the inline config, see
+# ImaticLiveFieldsPlugin::eventLayoutPageFooter().
+$s_plugin_ImaticLiveFields_save = 'Save';
+$s_plugin_ImaticLiveFields_cancel = 'Cancel';
+$s_plugin_ImaticLiveFields_clear = 'Clear';
+$s_plugin_ImaticLiveFields_save_failed = 'Saving failed: {message}';
+$s_plugin_ImaticLiveFields_edit_hint = 'Ctrl / Cmd + click to edit';

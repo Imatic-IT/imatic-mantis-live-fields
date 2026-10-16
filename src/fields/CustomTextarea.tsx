@@ -4,6 +4,7 @@ import { Editor, Viewer } from "@toast-ui/react-editor";
 import "@toast-ui/editor/dist/toastui-editor.css";
 import { InlineHint } from "../components/InlineHint";
 import { sendAjaxUpdate } from "../utils/ajaxUpdateField";
+import { t } from "../utils/lang";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { MentionsToolbar } from "../components/MentionsToolbar";
 import { getUsersForMention, autoLinkMarkdown } from "../utils/utils";
@@ -69,7 +70,7 @@ export const CustomTextarea: React.FC<CustomTextareaProps> = ({ field, tdElement
             setEditingValue(newValue);
             setVisible(false);
         } else {
-            alert(`Chyba pri ukladaní: ${response.message}`);
+            alert(t("save_failed", { message: response.message ?? "" }));
         }
     };
 

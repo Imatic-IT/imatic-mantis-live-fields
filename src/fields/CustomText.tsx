@@ -2,6 +2,7 @@ import React, {useState, useRef, useEffect} from "react";
 import {Field} from "../types/types";
 import {InlineHint} from "../components/InlineHint";
 import {sendAjaxUpdate} from "../utils/ajaxUpdateField";
+import {t} from "../utils/lang";
 
 interface CustomTextProps {
     field: Field;
@@ -54,7 +55,7 @@ export const CustomText: React.FC<CustomTextProps> = ({field, tdElement}) => {
 
             setCurrentValue(finalValue);
         } else {
-            alert(`Chyba pri ukladaní: ${response.message}`);
+            alert(t("save_failed", {message: response.message ?? ""}));
         }
 
         setVisible(false);
@@ -107,14 +108,14 @@ export const CustomText: React.FC<CustomTextProps> = ({field, tdElement}) => {
                     <div style={{display: "flex", gap: "4px"}}>
                         <button
                             className="btn btn-xs btn-success rounded"
-                            title="Uložiť"
+                            title={t("save")}
                             onClick={handleSave}
                         >
                             <i className="fa fa-check"/>
                         </button>
                         <button
                             className="btn btn-xs btn-secondary rounded"
-                            title="Zrušiť"
+                            title={t("cancel")}
                             onClick={handleCancel}
                         >
                             <i className="fa fa-times"/>

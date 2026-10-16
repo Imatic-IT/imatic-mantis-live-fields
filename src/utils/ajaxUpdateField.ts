@@ -4,6 +4,8 @@ import { Field } from '../types/types'
 interface AjaxUpdateResponse {
     success: boolean;
     message?: string;
+    /** the handler reports failures as `error` (ResponseFactory::error) */
+    error?: string;
     value?: string;
     overdue_level?: string | number;
 }
@@ -43,6 +45,7 @@ export async function sendAjaxUpdate(
         const json = await response.json() as AjaxUpdateResponse;
 
         if (!json.success) {
+            json.message = json.message ?? json.error;
             console.error('Update failed:', json.message);
         }
 
@@ -96,6 +99,7 @@ export async function ajaxUpdateField(
         const json = await response.json() as AjaxUpdateResponse;
 
         if (!json.success) {
+            json.message = json.message ?? json.error;
             console.error('Update failed:', json.message);
         }
 

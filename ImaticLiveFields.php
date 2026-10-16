@@ -122,12 +122,28 @@ class ImaticLiveFieldsPlugin extends MantisPlugin
         $configForJs = [
             'fields' => $fields,
             'ajaxUpdatePage' => plugin_page('ajax_update_field.php'),
+            'strings' => $this->frontendStrings(),
         ];
 
         $jsonConfig = json_encode($configForJs, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 
         echo '<link rel="stylesheet" type="text/css" href="' . $this->assetUrl('style.css') . '">
 		<script id="imatic-inline-edit" data-inline-config=\'' . $jsonConfig . '\' type="text/javascript" src="' . $this->assetUrl('index.js') . '"></script>';
+    }
+
+    /**
+     * Translated UI texts of the inline editor, keyed as src/utils/lang.ts
+     * expects them. Keep the list in sync with lang/strings_*.txt and with
+     * FALLBACK in src/utils/lang.ts.
+     */
+    private function frontendStrings(): array
+    {
+        $strings = [];
+        foreach (['save', 'cancel', 'clear', 'save_failed', 'edit_hint'] as $key) {
+            $strings[$key] = plugin_lang_get($key);
+        }
+
+        return $strings;
     }
 
     /**

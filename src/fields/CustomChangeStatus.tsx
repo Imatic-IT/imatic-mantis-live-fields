@@ -4,6 +4,7 @@ import "@toast-ui/editor/dist/toastui-editor.css";
 import {InlineHint} from "../components/InlineHint";
 import {InlineLoader} from "../components/InlineLoader";
 import {sendAjaxUpdate} from "../utils/ajaxUpdateField";
+import {t} from "../utils/lang";
 import React, {useState, useEffect, useLayoutEffect, useRef} from "react";
 import {MentionsToolbar} from "../components/MentionsToolbar";
 import {getSelectOptionsNew, cloneCheckboxLabel, getUsersForMention} from "../utils/utils";
@@ -82,7 +83,7 @@ export const CustomChangeStatus: React.FC<CustomChangeStatusProps> = ({field, td
             setSelectedStatus(value);
             setVisible(false);
         } catch (e) {
-            alert((e as Error).message || "Update failed");
+            alert(t("save_failed", { message: (e as Error).message || "" }));
         } finally {
             setLoading(false);
         }

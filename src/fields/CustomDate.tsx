@@ -6,6 +6,7 @@ import {Actions} from "../components/Actions";
 import {Czech} from "flatpickr/dist/l10n/cs.js";
 import {InlineHint} from "../components/InlineHint";
 import {sendAjaxUpdate} from "../utils/ajaxUpdateField";
+import {t} from "../utils/lang";
 
 interface CustomDateProps {
     field: Field;
@@ -75,7 +76,7 @@ export const CustomDate: React.FC<CustomDateProps> = ({field, tdElement}) => {
             setCurrentValue(editingValue || "");
             setVisible(false);
         } else {
-            alert(`Chyba pri ukladaní: ${response.message}`);
+            alert(t("save_failed", { message: response.message ?? "" }));
             setEditingValue(currentValue);
         }
     };
