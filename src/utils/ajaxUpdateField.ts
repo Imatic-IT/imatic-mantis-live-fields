@@ -10,6 +10,18 @@ interface AjaxUpdateResponse {
     overdue_level?: string | number;
 }
 
+/**
+ * Adds the CSRF token of the page to a request. Both endpoints validate it
+ * (ImaticLiveFieldsPlugin::FORM_TOKEN) and refuse a request without it.
+ */
+export function appendSecurityToken(data: FormData): void {
+    const token = getConfig()?.securityToken;
+
+    if (token?.name) {
+        data.append(token.name, token.value ?? '');
+    }
+}
+
 export async function sendAjaxUpdate(
     setDataFn: (data: FormData) => void
 ): Promise<AjaxUpdateResponse> {
@@ -24,6 +36,8 @@ export async function sendAjaxUpdate(
 
     const data = new FormData();
     setDataFn(data);
+
+    appendSecurityToken(data);
 
     const bugId: number | null = getBugIdFromUrl();
 
@@ -78,6 +92,8 @@ export async function ajaxUpdateField(
     data.append('bugnote', bugnote ?? '');
 
     if (field.field_id) data.append('custom_field_id', field.field_id.toString());
+
+    appendSecurityToken(data);
 
     const bugId: number | null = getBugIdFromUrl();
 

@@ -1,10 +1,13 @@
 <?php
 
-header('Content-Type: application/json');
-
 plugin_require_api('core/functions.php');
 require_api('authentication_api.php');
+require_api('form_api.php');
 auth_ensure_user_authenticated();
+# Not purged: the issue page reuses one token for all its inline edits.
+form_security_validate(ImaticLiveFieldsPlugin::FORM_TOKEN);
+
+header('Content-Type: application/json');
 require_api('bug_api.php');
 require_api('custom_field_api.php');
 

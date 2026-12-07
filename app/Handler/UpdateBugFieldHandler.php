@@ -7,7 +7,7 @@ use Factory\ResponseFactory;
 use Parser\ValueParser;
 use Service\BugNotificationService;
 use Writer\BugFieldWriter;
-use PHPUnit\Framework\InvalidArgumentException;
+use InvalidArgumentException;
 
 class UpdateBugFieldHandler
 {
@@ -27,6 +27,15 @@ class UpdateBugFieldHandler
             $req = new UpdateRequest($_POST);
 
             $req->validate();
+
+            $denied = imatic_live_fields_update_denied_reason($req->bugId);
+            if ($denied !== null) {
+                return ['success' => false, 'error' => $denied];
+            }
+
+            if (!plugin_get()->isEditable($req->field, $req->type, $req->customFieldId)) {
+                return ['success' => false, 'error' => 'field is not editable inline'];
+            }
 
             $parsed = $this->parser->parse($req);
 

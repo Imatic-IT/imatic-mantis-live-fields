@@ -2,7 +2,7 @@
 
 namespace DTO;
 
-use http\Exception\InvalidArgumentException;
+use InvalidArgumentException;
 
 class UpdateRequest
 {

@@ -2,6 +2,12 @@
 
 class ImaticLiveFieldsPlugin extends MantisPlugin
 {
+    /**
+     * Form name of the CSRF token every inline edit request has to carry
+     * (posted as `<name>_token`, checked with form_security_validate()).
+     */
+    const FORM_TOKEN = 'plugin_ImaticLiveFields_update';
+
     public function register()
     {
         $this->name = 'ImaticLiveFields';
@@ -122,6 +128,10 @@ class ImaticLiveFieldsPlugin extends MantisPlugin
         $configForJs = [
             'fields' => $fields,
             'ajaxUpdatePage' => plugin_page('ajax_update_field.php'),
+            'securityToken' => [
+                'name' => self::FORM_TOKEN . '_token',
+                'value' => $this->securityToken(),
+            ],
             'strings' => $this->frontendStrings(),
         ];
 
@@ -129,6 +139,49 @@ class ImaticLiveFieldsPlugin extends MantisPlugin
 
         echo '<link rel="stylesheet" type="text/css" href="' . $this->assetUrl('style.css') . '">
 		<script id="imatic-inline-edit" data-inline-config=\'' . $jsonConfig . '\' type="text/javascript" src="' . $this->assetUrl('index.js') . '"></script>';
+    }
+
+    /**
+     * CSRF token for the inline edit requests of this page.
+     *
+     * The page sends any number of requests, so the token is never purged.
+     * Today's token of the session is reused instead of adding one per issue
+     * view, which would grow the session without bound.
+     */
+    private function securityToken(): string
+    {
+        $tokens = session_get('form_security_tokens', []);
+        $todays = $tokens[self::FORM_TOKEN][date('Ymd')] ?? [];
+
+        if (is_array($todays) && count($todays) > 0) {
+            return (string)array_key_first($todays);
+        }
+
+        return form_security_token(self::FORM_TOKEN);
+    }
+
+    /**
+     * Whether the request targets a field this plugin offers for inline
+     * editing. The endpoint must not write anything the configuration does not
+     * list: the writer falls back to bug_set_field(), which would otherwise
+     * accept any bug column (project_id, reporter_id, ...).
+     */
+    public function isEditable(string $field, ?string $type, ?int $customFieldId): bool
+    {
+        foreach ($this->config()['inline_edit_components'] as $key => $component) {
+            $definitions = $key === 'bug-custom-field' ? $component : [$component];
+
+            foreach ($definitions as $definition) {
+                if ($definition['field'] !== $field || (string)$definition['type'] !== (string)$type) {
+                    continue;
+                }
+                if (($definition['field_id'] ?? null) === $customFieldId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
