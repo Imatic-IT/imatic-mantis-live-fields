@@ -20,6 +20,9 @@ function update_long_text_field(int $bugId, string $field, string $value): bool 
     history_log_event_direct($bugId, $field, '', $value);
 
     bug_clear_cache($bugId);
+    # The texts have a cache of their own. Left alone, bug_get() keeps returning
+    # the old text and EVENT_UPDATE_BUG listeners see an update that changed nothing.
+    bug_text_clear_cache($bugId);
 
     return true;
 }
