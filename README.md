@@ -114,6 +114,17 @@ public function config(): array
 
 ---
 
+## Relationship types
+
+The type of an existing relationship ("related to", "parent of", "child of", "duplicate of", "has duplicate") is edited the same way, in the core **Relationships** box: **Cmd/Ctrl+Click** on the type in the first column and pick another one. Nothing is configured for it in `config()`; the offered types are the ones of the core "add relationship" select, including custom relationships.
+
+- The type is always read from the side of the issue being viewed, as the box words it.
+- The change goes through the core `relationship_upsert()`, so the history entry on both issues and the e-mail notification are those of the core form.
+- The user needs update access to the viewed issue and view access to the other one (the rules of the core form). Adding and deleting relationships stays in the core.
+- Request handler: `pages/ajax_update_relationship.php` → `app/Handler/UpdateRelationshipHandler.php`; frontend: `src/relationships/relationships.tsx`.
+
+---
+
 ## Adding a custom field
 
 Custom fields require two extra keys: `field_id` and `title`.

@@ -13,7 +13,7 @@ class ImaticLiveFieldsPlugin extends MantisPlugin
         $this->name = 'ImaticLiveFields';
         $this->description = 'Inline editing of fields on issue view page.';
         $this->page = 'config';
-        $this->version = '0.1.0';
+        $this->version = '0.2.0';
         $this->requires = array('MantisCore' => '2.0.0');
         $this->author = 'Imatic Software s.r.o.';
         $this->contact = 'info@imatic.cz';
@@ -132,6 +132,7 @@ class ImaticLiveFieldsPlugin extends MantisPlugin
                 'name' => self::FORM_TOKEN . '_token',
                 'value' => $this->securityToken(),
             ],
+            'relationships' => $this->relationshipsConfig($bug_id),
             'strings' => $this->frontendStrings(),
         ];
 
@@ -158,6 +159,60 @@ class ImaticLiveFieldsPlugin extends MantisPlugin
         }
 
         return form_security_token(self::FORM_TOKEN);
+    }
+
+    /**
+     * Data for editing the relationship type inline in the core
+     * "Relationships" box: the relationships of the issue as that box lists
+     * them and the types to choose from.
+     *
+     * A type is always given from the viewed issue's side, the way the box
+     * words it ("parent of" here is "child of" on the other issue), and
+     * relationship_upsert() takes it the same way.
+     */
+    private function relationshipsConfig(int $bugId): array
+    {
+        global $g_relationships;
+
+        require_api('relationship_api.php');
+
+        $types = [];
+        foreach ($g_relationships as $type => $definition) {
+            $types[] = [
+                'value' => (string)$type,
+                'label' => lang_get($definition['#description']),
+            ];
+        }
+
+        $items = [];
+        $differentProjects = false;
+        foreach (relationship_get_all($bugId, $differentProjects) as $relationship) {
+            $isSource = $relationship->src_bug_id == $bugId;
+            $relatedBugId = (int)($isSource ? $relationship->dest_bug_id : $relationship->src_bug_id);
+
+            # The box leaves out issues the user may not see; do not hand
+            # their ids to the page either.
+            if (!bug_exists($relatedBugId)) {
+                continue;
+            }
+            $viewThreshold = config_get('view_bug_threshold', null, null, bug_get_field($relatedBugId, 'project_id'));
+            if (!access_has_bug_level($viewThreshold, $relatedBugId)) {
+                continue;
+            }
+
+            $items[] = [
+                'bugId' => $relatedBugId,
+                'type' => (string)($isSource
+                    ? $relationship->type
+                    : relationship_get_complementary_type($relationship->type)),
+            ];
+        }
+
+        return [
+            'items' => $items,
+            'types' => $types,
+            'updatePage' => plugin_page('ajax_update_relationship.php'),
+        ];
     }
 
     /**

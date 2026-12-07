@@ -1,13 +1,19 @@
 import { getConfig, getBugIdFromUrl } from "./utils";
 import { Field } from '../types/types'
 
-interface AjaxUpdateResponse {
+export interface AjaxUpdateResponse {
     success: boolean;
     message?: string;
     /** the handler reports failures as `error` (ResponseFactory::error) */
     error?: string;
     value?: string;
     overdue_level?: string | number;
+    /** relationship endpoint: translated name of the saved type */
+    label?: string;
+    /** relationship endpoint: false while a child issue is still unresolved */
+    can_resolve?: boolean;
+    /** relationship endpoint: the core warning shown when can_resolve is false */
+    warning?: string;
 }
 
 /**
@@ -23,16 +29,17 @@ export function appendSecurityToken(data: FormData): void {
 }
 
 export async function sendAjaxUpdate(
-    setDataFn: (data: FormData) => void
+    setDataFn: (data: FormData) => void,
+    /** endpoint to post to; the field update page unless given */
+    url?: string
 ): Promise<AjaxUpdateResponse> {
     const config = getConfig();
+    const ajaxUpdatePage = url ?? config?.ajaxUpdatePage;
 
-    if (!config || !config.ajaxUpdatePage) {
+    if (!ajaxUpdatePage) {
         console.error('AJAX update page URL not found in config');
         return { success: false, message: 'AJAX update page URL not configured' };
     }
-
-    const ajaxUpdatePage = config.ajaxUpdatePage;
 
     const data = new FormData();
     setDataFn(data);

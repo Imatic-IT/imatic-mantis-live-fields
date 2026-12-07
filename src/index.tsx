@@ -11,6 +11,7 @@ if (selfScript?.src) {
 import {createRoot} from 'react-dom/client';
 import {getConfig} from './utils/utils';
 import {InlineField} from './components/InlineField';
+import {mountRelationships} from './relationships/relationships';
 
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -43,5 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
             root.render(<InlineField field={filtered} tdElement={el} />);
         });
     }
+
+    mountRelationships(config.relationships);
 })
 ;
